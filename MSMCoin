@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MSMCOIN - Tap to Earn</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle, #1a2a6c, #b21f1f, #fdbb2d);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100vh;
+            overflow: hidden;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .header {
+            margin-top: 30px;
+            text-align: center;
+        }
+        .score-container {
+            font-size: 42px;
+            font-weight: bold;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .coin-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            width: 100%;
+        }
+        /* গোল্ডেন কয়েন ডিজাইন */
+        .click-coin {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffe066 0%, #f5b041 50%, #d35400 100%);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6), inset 0 -8px 15px rgba(0,0,0,0.4), inset 0 8px 15px rgba(255,255,255,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
+            cursor: pointer;
+            transition: transform 0.05s ease;
+            position: relative;
+            border: 8px solid #f39c12;
+        }
+        .click-coin:active {
+            transform: scale(0.95);
+        }
+        /* ট্যাপ করলে ভাসমান সংখ্যার অ্যানিমেশন (+1) */
+        .floating-text {
+            position: absolute;
+            font-size: 28px;
+            font-weight: bold;
+            color: #fff;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-120px) scale(1.2); }
+        }
+        .footer {
+            margin-bottom: 40px;
+            width: 80%;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        .energy-bar {
+            width: 100%;
+            height: 12px;
+            background-color: rgba(255,255,255,0.2);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .energy-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #00ff87, #60efff);
+            transition: width 0.1s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2>MSMCOIN BALANCE</h2>
+        <div class="score-container">
+            🪙 <span id="score">0</span>
+        </div>
+    </div>
+
+    <div class="coin-container">
+        <!-- মাঝখানের ট্যাপ করার কয়েন -->
+        <div class="click-coin" id="coin">MSM</div>
+    </div>
+
+    <div class="footer">
+        <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px;">
+            <span>⚡ Energy</span>
+            <span><span id="energy">1000</span>/1000</span>
+        </div>
+        <div class="energy-bar">
+            <div class="energy-fill" id="energy-fill"></div>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let energy = 1000;
+        const maxEnergy = 1000;
+
+        const scoreEl = document.getElementById('score');
+        const energyEl = document.getElementById('energy');
+        const energyFillEl = document.getElementById('energy-fill');
+        const coinEl = document.getElementById('coin');
+
+        // ট্যাপ করার ফাংশন
+        coinEl.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // মোবাইল ব্রাউজার জুমিং আটকানোর জন্য
+            
+            // মাল্টি-টাচ সাপোর্ট (একসাথে কয়েক আঙুলে ট্যাপ করা)
+            for (let i = 0; i < e.touches.length; i++) {
+                if (energy > 0) {
+                    score += 1;
+                    energy -= 1;
+                    
+                    // স্ক্রিন আপডেট
+                    scoreEl.innerText = score;
+                    energyEl.innerText = energy;
+                    energyFillEl.style.width = (energy / maxEnergy) * 100 + '%';
+                    
+                    // ট্যাপের জায়গায় +1 অ্যানিমেশন তৈরি করা
+                    createFloatingText(e.touches[i].clientX, e.touches[i].clientY);
+                }
+            }
+        });
+
+        // পিসির জন্য ক্লিক সাপোর্ট (টেস্ট করার সুবিধার্থে)
+        coinEl.addEventListener('mousedown', (e) => {
+            if (energy > 0) {
+                score += 1;
+                energy -= 1;
+                scoreEl.innerText = score;
+                energyEl.innerText = energy;
+                energyFillEl.style.width = (energy / maxEnergy) * 100 + '%';
+                createFloatingText(e.clientX, e.clientY);
+            }
+        });
+
+        // +1 ভাসমান অ্যানিমেশন ফাংশন
+        function createFloatingText(x, y) {
+            const num = document.createElement('div');
+            num.classList.add('floating-text');
+            num.innerText = '+1';
+            num.style.left = x - 10 + 'px';
+            num.style.top = y - 20 + 'px';
+            
+            document.body.appendChild(num);
+            
+            setTimeout(() => {
+                num.remove();
+            }, 800);
+        }
+
+        // এনার্জি রিকভারি (প্রতি সেকেন্ডে ৩ করে এনার্জি বাড়বে)
+        setInterval(() => {
+            if (energy < maxEnergy) {
+                energy = Math.min(maxEnergy, energy + 3);
+                energyEl.innerText = energy;
+                energyFillEl.style.width = (energy / maxEnergy) * 100 + '%';
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
